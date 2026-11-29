@@ -1,0 +1,11 @@
+# Dependencias y archivos de entorno
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Archivos temporales y builds
+dist/
+build/
+*.log
+.DS_Store
