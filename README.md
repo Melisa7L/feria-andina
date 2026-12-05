@@ -48,3 +48,10 @@
 
 # npm run dev
 
+## Vista previa de la aplicación
+
+### Catálogo regional conectado a PostgreSQL
+![Feria Andina - Catálogo](docs/vista-catalogo.png)
+
+### Carrito interactivo y cálculo de totales
+![Feria Andina - Carrito](docs/vista-carrito.png)
