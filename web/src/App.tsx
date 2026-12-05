@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { calcularTotal, type ItemCarrito } from './carrito/calcularTotal';
 import { obtenerProductos, type Producto } from './services/productosApi';
+import './styles.css';
 
 interface LineaCarrito extends ItemCarrito {
   producto: Producto;
@@ -32,6 +33,7 @@ export function App() {
   const [carrito, setCarrito] = useState<LineaCarrito[]>([]);
   const [cargando, setCargando] = useState<boolean>(true);
   const [avisoApi, setAvisoApi] = useState<string>('');
+  const [compraConfirmada, setCompraConfirmada] = useState<boolean>(false);
 
   useEffect(() => {
     let activo = true;
@@ -61,6 +63,7 @@ export function App() {
   }, []);
 
   function agregarAlCarrito(producto: Producto): void {
+    setCompraConfirmada(false);
     setCarrito((previo) => {
       const existente = previo.find((linea) => linea.producto.id === producto.id);
       if (existente) {
@@ -74,87 +77,147 @@ export function App() {
     });
   }
 
-  function quitarDelCarrito(productoId: number): void {
-    setCarrito((previo) => previo.filter((linea) => linea.producto.id !== productoId));
+  function actualizarCantidad(productoId: number, delta: number): void {
+    setCarrito((previo) =>
+      previo
+        .map((linea) =>
+          linea.producto.id === productoId
+            ? { ...linea, cantidad: Math.min(linea.cantidad + delta, linea.producto.stock) }
+            : linea
+        )
+        .filter((linea) => linea.cantidad > 0)
+    );
+  }
+
+  function confirmarPedido(): void {
+    setCarrito([]);
+    setCompraConfirmada(true);
   }
 
   const totalCarrito = calcularTotal(carrito);
+  const cantidadItems = carrito.reduce((acc, item) => acc + item.cantidad, 0);
 
   return (
-    <main style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem', fontFamily: 'sans-serif' }}>
-      <header style={{ borderBottom: '2px solid #8b3a2b', marginBottom: '1.5rem' }}>
-        <h1>Feria Andina</h1>
-        <p>Mercado de productores y artesanos regionales</p>
+    <div>
+      <header className="banner-superior">
+        <div className="banner-contenido">
+          <span className="etiqueta-feria">Producción Regional &amp; Artesanal</span>
+          <h1>Feria Andina</h1>
+          <p>Mercado directo de productores, cooperativas y artesanos del norte</p>
+        </div>
       </header>
 
-      {avisoApi && (
-        <p style={{ background: '#fff3cd', padding: '0.75rem', borderRadius: '6px' }}>{avisoApi}</p>
-      )}
+      <main className="contenedor">
+        {avisoApi && <div className="aviso-demo">{avisoApi}</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
-        <section>
-          <h2>Productos disponibles</h2>
-          {cargando ? (
-            <p>Cargando productos...</p>
-          ) : (
-            <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '1rem' }}>
-              {productos.map((prod) => (
-                <li
-                  key={prod.id}
-                  style={{ border: '1px solid #ddd', borderRadius: '8px', padding: '1rem' }}
-                >
-                  <strong>{prod.nombre}</strong> — <span>${prod.precio.toLocaleString('es-AR')}</span>
-                  <p style={{ margin: '0.4rem 0', color: '#555' }}>{prod.descripcion}</p>
-                  <small>
-                    Categoría: {prod.categoria} | Feriante: {prod.feriante} | Stock: {prod.stock}
-                  </small>
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <button
-                      type="button"
-                      disabled={prod.stock === 0}
-                      onClick={() => agregarAlCarrito(prod)}
-                    >
-                      Agregar al carrito
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div className="layout-principal">
+          <section>
+            <div className="encabezado-seccion">
+              <h2>Productos disponibles</h2>
+              <span className="contador-productos">{productos.length} productos</span>
+            </div>
 
-        <aside style={{ border: '1px solid #ccc', borderRadius: '8px', padding: '1rem', height: 'fit-content' }}>
-          <h2>Tu Carrito</h2>
-          {carrito.length === 0 ? (
-            <p>El carrito está vacío.</p>
-          ) : (
-            <>
-              <ul style={{ paddingLeft: '1.2rem' }}>
-                {carrito.map((linea) => (
-                  <li key={linea.producto.id} style={{ marginBottom: '0.5rem' }}>
-                    {linea.producto.nombre} x{linea.cantidad} (${(linea.precio * linea.cantidad).toLocaleString('es-AR')})
-                    <button
-                      type="button"
-                      onClick={() => quitarDelCarrito(linea.producto.id)}
-                      style={{ marginLeft: '0.5rem' }}
-                    >
-                      Quitar
-                    </button>
+            {cargando ? (
+              <p>Cargando productos de la feria...</p>
+            ) : (
+              <ul className="grid-productos">
+                {productos.map((prod) => (
+                  <li key={prod.id} className="tarjeta-producto">
+                    <div>
+                      <div className="tarjeta-top">
+                        <span className="badge-categoria">{prod.categoria}</span>
+                        <span className="badge-stock">Stock: {prod.stock}</span>
+                      </div>
+                      <h3>{prod.nombre}</h3>
+                      <p className="descripcion">{prod.descripcion}</p>
+                      <p className="feriante">Feriante: <strong>{prod.feriante}</strong></p>
+                    </div>
+
+                    <div className="tarjeta-footer">
+                      <span className="precio">${prod.precio.toLocaleString('es-AR')}</span>
+                      <button
+                        type="button"
+                        className="btn-primario"
+                        disabled={prod.stock === 0}
+                        onClick={() => agregarAlCarrito(prod)}
+                      >
+                        + Agregar
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
-              <hr />
-              <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>
-                Total: ${totalCarrito.toLocaleString('es-AR')}
+            )}
+          </section>
+
+          <aside className="panel-carrito">
+            <h2>Tu Carrito ({cantidadItems})</h2>
+
+            {carrito.length === 0 ? (
+              <p className="carrito-vacio">
+                Aún no agregaste productos. Selecciona artículos del catálogo para armar tu pedido.
               </p>
-              <button type="button" onClick={() => setCarrito([])}>
-                Vaciar carrito
-              </button>
-            </>
-          )}
-        </aside>
-      </div>
-    </main>
+            ) : (
+              <>
+                <ul className="lista-carrito">
+                  {carrito.map((linea) => (
+                    <li key={linea.producto.id} className="item-carrito">
+                      <div className="item-info">
+                        <strong>{linea.producto.nombre}</strong>
+                        <span>
+                          ${linea.precio.toLocaleString('es-AR')} c/u · Subtotal: $
+                          {(linea.precio * linea.cantidad).toLocaleString('es-AR')}
+                        </span>
+                      </div>
+
+                      <div className="controles-cantidad">
+                        <button
+                          type="button"
+                          className="btn-mini"
+                          aria-label="Restar unidad"
+                          onClick={() => actualizarCantidad(linea.producto.id, -1)}
+                        >
+                          −
+                        </button>
+                        <span>{linea.cantidad}</span>
+                        <button
+                          type="button"
+                          className="btn-mini"
+                          aria-label="Sumar unidad"
+                          onClick={() => actualizarCantidad(linea.producto.id, 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="resumen-total">
+                  <span>Total</span>
+                  <span>${totalCarrito.toLocaleString('es-AR')}</span>
+                </div>
+
+                <div className="acciones-carrito">
+                  <button type="button" className="btn-primario" onClick={confirmarPedido}>
+                    Confirmar pedido
+                  </button>
+                  <button type="button" className="btn-secundario" onClick={() => setCarrito([])}>
+                    Vaciar carrito
+                  </button>
+                </div>
+              </>
+            )}
+
+            {compraConfirmada && (
+              <div className="mensaje-compra">
+                ¡Pedido registrado! Gracias por apoyar a los productores de la Feria Andina.
+              </div>
+            )}
+          </aside>
+        </div>
+      </main>
+    </div>
   );
 }
 
