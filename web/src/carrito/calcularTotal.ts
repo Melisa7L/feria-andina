@@ -1,4 +1,4 @@
-type ItemCarrito = {
+export type ItemCarrito = {
   precio: number;
   cantidad: number;
   descuento?: number;
