@@ -51,7 +51,9 @@
 ## Vista previa de la aplicación
 
 ### Catálogo regional conectado a PostgreSQL
-![Feria Andina - Catálogo](docs/vista-catalogo.png)
+![Feria Andina - Vista principal](docs/Vista%20principal%201.png)
+
+![Feria Andina - Listado completo de productos](docs/Vista%20principal%202.png)
 
 ### Carrito interactivo y cálculo de totales
-![Feria Andina - Carrito](docs/vista-carrito.png)
+![Feria Andina - Carrito con productos](docs/Vista%20principal%203%20con%20productos.png)
